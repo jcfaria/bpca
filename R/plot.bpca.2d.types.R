@@ -26,6 +26,10 @@
 .plot_type_eo <- function(ctx, ...) {
   obj.id <- ctx$obj.id
   obj.lab <- ctx$obj.labels
+  coord_ref <- c(
+    ctx$coobj[, c(ctx$d1, ctx$d2)],
+    ctx$covar[, c(ctx$d1, ctx$d2)] * ctx$var.factor
+  )
 
   # obj.id resolution: accepts a numeric index or object name.
   if (any(class(obj.id) == c("numeric", "integer"))) {
@@ -49,23 +53,28 @@
 
   # Projection axis and orthogonal axis through the selected object.
   .draw_axis_cross(
-    vx = ctx$coobj[obj.id, ctx$d1],
-    vy = ctx$coobj[obj.id, ctx$d2],
+    vx = ctx$coobj[obj.id[1], ctx$d1],
+    vy = ctx$coobj[obj.id[1], ctx$d2],
     color = ctx$base.color,
     lty = ctx$base.lty, ...
   )
 
   # Selected object vector (arrow from origin to the object).
-  arrows(
-    x0 = 0,
-    y0 = 0,
-    x1 = ctx$coobj[obj.id[1], ctx$d1] * ctx$obj.factor,
-    y1 = ctx$coobj[obj.id[1], ctx$d2] * ctx$obj.factor,
-    col = ctx$a.color,
-    lty = ctx$a.lty,
-    lwd = ctx$a.lwd,
-    length = ctx$a.length, ...
-  )
+  arrow_x <- ctx$coobj[obj.id[1], ctx$d1] * ctx$obj.factor
+  arrow_y <- ctx$coobj[obj.id[1], ctx$d2] * ctx$obj.factor
+
+  if (!.direction_is_negligible(arrow_x, arrow_y, coord_ref)) {
+    arrows(
+      x0 = 0,
+      y0 = 0,
+      x1 = arrow_x,
+      y1 = arrow_y,
+      col = ctx$a.color,
+      lty = ctx$a.lty,
+      lwd = ctx$a.lwd,
+      length = ctx$a.length, ...
+    )
+  }
 
   points(
     x = ctx$coobj[obj.id[1], ctx$d1] * ctx$obj.factor,
@@ -107,6 +116,10 @@
 # ---- ev: evaluate one variable ---------------------------------------------
 .plot_type_ev <- function(ctx, ...) {
   var.id <- ctx$var.id
+  coord_ref <- c(
+    ctx$coobj[, c(ctx$d1, ctx$d2)],
+    ctx$covar[, c(ctx$d1, ctx$d2)] * ctx$var.factor
+  )
 
   .draw_obj(ctx, ...)
 
@@ -117,16 +130,21 @@
     lty = ctx$base.lty, ...
   )
 
-  arrows(
-    x0 = 0,
-    y0 = 0,
-    x1 = ctx$covar[var.id, ctx$d1] * ctx$var.factor,
-    y1 = ctx$covar[var.id, ctx$d2] * ctx$var.factor,
-    col = ctx$a.color,
-    lty = ctx$a.lty,
-    lwd = ctx$a.lwd,
-    length = ctx$a.length, ...
-  )
+  arrow_x <- ctx$covar[var.id, ctx$d1] * ctx$var.factor
+  arrow_y <- ctx$covar[var.id, ctx$d2] * ctx$var.factor
+
+  if (!.direction_is_negligible(arrow_x, arrow_y, coord_ref)) {
+    arrows(
+      x0 = 0,
+      y0 = 0,
+      x1 = arrow_x,
+      y1 = arrow_y,
+      col = ctx$a.color,
+      lty = ctx$a.lty,
+      lwd = ctx$a.lwd,
+      length = ctx$a.length, ...
+    )
+  }
 
   points(
     x = ctx$covar[var.id, ctx$d1] * ctx$var.factor,
@@ -149,29 +167,16 @@
   )
 
   # Orthogonal projection of objects onto the selected variable axis.
-  x.proj <- solve(
-    cbind(
-      c(
-        -ctx$covar[var.id, ctx$d2],
-        ctx$covar[var.id, ctx$d1]
-      ),
-      c(
-        ctx$covar[var.id, ctx$d1],
-        ctx$covar[var.id, ctx$d2]
-      )
-    ),
-    rbind(
-      0,
-      as.numeric(ctx$coobj[, c(ctx$d1, ctx$d2)] %*%
-        ctx$covar[var.id, c(ctx$d1, ctx$d2)])
-    )
+  x.proj <- .proj_on_direction(
+    points = ctx$coobj[, c(ctx$d1, ctx$d2)],
+    direction = ctx$covar[var.id, c(ctx$d1, ctx$d2)]
   )
 
   segments(
     x0 = ctx$coobj[, ctx$d1],
     y0 = ctx$coobj[, ctx$d2],
-    x1 = x.proj[1, ],
-    y1 = x.proj[2, ],
+    x1 = x.proj[, 1],
+    y1 = x.proj[, 2],
     lty = ctx$proj.lty,
     col = ctx$proj.color, ...
   )

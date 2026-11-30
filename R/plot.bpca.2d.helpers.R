@@ -109,6 +109,29 @@
 }
 
 # ---------------------------------------------------------------------------
+# .direction_is_negligible: true when a plotted direction is too small to draw
+# meaningfully relative to the current biplot coordinate scale.
+# ---------------------------------------------------------------------------
+.direction_is_negligible <- function(vx,
+                                     vy,
+                                     reference) {
+  if (!all(is.finite(c(vx, vy)))) {
+    return(TRUE)
+  }
+
+  ref <- max(abs(reference), na.rm = TRUE)
+  if (!is.finite(ref) || ref == 0) {
+    ref <- max(abs(c(vx, vy)), na.rm = TRUE)
+  }
+
+  if (!is.finite(ref) || ref == 0) {
+    return(TRUE)
+  }
+
+  sqrt(sum(c(vx, vy)^2)) <= sqrt(.Machine$double.eps) * ref
+}
+
+# ---------------------------------------------------------------------------
 # .draw_circles: plots concentric circles centred at the origin.
 # ---------------------------------------------------------------------------
 .draw_circles <- function(ctx, ...) {
@@ -136,6 +159,49 @@
                              vy,
                              color,
                              lty, ...) {
+  vx <- vx[1]
+  vy <- vy[1]
+
+  if (!all(is.finite(c(vx, vy)))) {
+    return(invisible(FALSE))
+  }
+
+  if (vx == 0 && vy == 0) {
+    return(invisible(FALSE))
+  }
+
+  if (vx == 0) {
+    abline(
+      v = 0,
+      col = color,
+      lty = lty, ...
+    )
+
+    abline(
+      h = 0,
+      col = color,
+      lty = lty, ...
+    )
+
+    return(invisible(TRUE))
+  }
+
+  if (vy == 0) {
+    abline(
+      h = 0,
+      col = color,
+      lty = lty, ...
+    )
+
+    abline(
+      v = 0,
+      col = color,
+      lty = lty, ...
+    )
+
+    return(invisible(TRUE))
+  }
+
   abline(
     a = 0,
     b = vy / vx,
@@ -149,6 +215,8 @@
     col = color,
     lty = lty, ...
   )
+
+  invisible(TRUE)
 }
 
 # ---------------------------------------------------------------------------
@@ -161,6 +229,15 @@
                                direction) {
   dot_pd <- as.numeric(points %*% as.numeric(direction))
   dot_dd <- as.numeric(direction %*% as.numeric(direction))
+
+  if (!is.finite(dot_dd) || dot_dd == 0) {
+    return(matrix(
+      0,
+      nrow = nrow(points),
+      ncol = 2
+    ))
+  }
+
   scale <- dot_pd / dot_dd
   cbind(
     scale * direction[1],
@@ -176,6 +253,13 @@
                                            py,
                                            ax,
                                            ay) {
+  if (!all(is.finite(c(ax, ay))) || (ax == 0 && ay == 0)) {
+    return(matrix(
+      c(0, 0),
+      ncol = 1
+    ))
+  }
+
   solve(
     matrix(c(-ay, ax, ax, ay), nrow = 2),
     matrix(c(0, ay * py + ax * px), ncol = 1)

@@ -382,6 +382,42 @@ test_that("all 2D plot types run without error", {
   }
 })
 
+test_that("plot type 'ev' handles a constant selected variable", {
+  x <- iris[, 1:4]
+  x$Sepal.Width <- 3
+  bp <- bpca::bpca(x, d = 1:2)
+
+  pdf(NULL)
+  on.exit(dev.off())
+
+  expect_no_error(plot(bp, type = "ev", var.id = "Sepal.Width"))
+})
+
+test_that("2D projection helpers handle axis-aligned and zero directions", {
+  pdf(NULL)
+  on.exit(dev.off())
+  plot(0,
+    0,
+    type = "n",
+    xlim = c(-1, 1),
+    ylim = c(-1, 1)
+  )
+
+  expect_no_error(bpca:::.draw_axis_cross(0, 1, "red3", "dotted"))
+  expect_no_error(bpca:::.draw_axis_cross(1, 0, "red3", "dotted"))
+  expect_no_error(bpca:::.draw_axis_cross(0, 0, "red3", "dotted"))
+
+  proj <- bpca:::.proj_on_direction(
+    matrix(
+      c(1, 2, 3, 4),
+      ncol = 2
+    ),
+    c(0, 0)
+  )
+
+  expect_equal(proj, matrix(0, nrow = 2, ncol = 2))
+})
+
 test_that("static 3D plot (scatterplot3d) runs without error", {
   bp3 <- bpca::bpca(iris[, 1:4], d = 1:3)
   expect_no_error(plot(bp3, rgl.use = FALSE))
