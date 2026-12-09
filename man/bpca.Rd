@@ -159,8 +159,10 @@
         and variables.}
   \item{var.rb}{A matrix of all correlation coefficients for all variables
         under the biplot projection.}
-  \item{var.rd}{A matrix of the diagnostic of the poor projection of variable
-        correlations by the biplot reduction.}
+  \item{var.rd}{An object of class \code{var.rdf} with the diagnostic of the
+        poor projection of variable correlations by the biplot reduction.
+        It supports legacy \code{data.frame} access via \code{as.data.frame()}
+        and \code{[}.}
 }
 
 \author{

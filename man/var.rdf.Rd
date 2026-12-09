@@ -23,7 +23,11 @@
 }
 
 \value{
-  A \code{data.frame} of poor graphical correlations projected by biplot.
+  An object of class \code{var.rdf}: a structured list containing
+  \code{display} (the legacy character \code{data.frame}), \code{numeric}
+  (absolute percentage differences), and \code{flagged} (logical mask).
+  For compatibility, \code{as.data.frame()} and \code{[} access return the
+  display table.
 }
 
 \note{

@@ -257,6 +257,18 @@ test_that("var.rdf$numeric and var.rdf$flagged are consistent", {
   expect_equal(rd$flagged, rd$numeric > 10)
 })
 
+test_that("var.rdf supports legacy data.frame access", {
+  x <- iris[, 1:4]
+  bp <- bpca::bpca(x, d = 1:2, var.rb = TRUE, var.rd = TRUE, limit = 10)
+  rd <- bp$var.rd
+
+  expect_equal(as.data.frame(rd), rd$display)
+  expect_equal(rd[1], rd$display[1])
+  expect_equal(rd[1, 2], rd$display[1, 2])
+  expect_equal(rd[1, ], rd$display[1, ])
+  expect_equal(rd[, 1], rd$display[, 1])
+})
+
 test_that("print.var.rdf prints without error", {
   x <- iris[, 1:4]
   bp <- bpca::bpca(x, d = 1:2, var.rb = TRUE, var.rd = TRUE)

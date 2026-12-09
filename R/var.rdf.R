@@ -62,3 +62,56 @@ print.var.rdf <- function(x, ...) {
   print(x$display, ...)
   invisible(x)
 }
+
+# Compatibility methods keep legacy table access working while preserving the
+# structured fields added for programmatic diagnostics.
+as.data.frame.var.rdf <- function(x,
+                                  row.names = NULL,
+                                  optional = FALSE,
+                                  ...) {
+  as.data.frame(
+    x$display,
+    row.names = row.names,
+    optional = optional,
+    ...
+  )
+}
+
+`[.var.rdf` <- function(x,
+                        i,
+                        j,
+                        ...,
+                        drop) {
+  display <- x$display
+  n_args <- nargs() - !missing(drop)
+
+  if (n_args <= 2L) {
+    if (missing(i)) {
+      display[]
+    } else if (missing(drop)) {
+      display[i]
+    } else {
+      display[i, drop = drop]
+    }
+  } else if (missing(drop)) {
+    if (missing(i) && missing(j)) {
+      display[, ]
+    } else if (missing(j)) {
+      display[i, , ...]
+    } else if (missing(i)) {
+      display[, j, ...]
+    } else {
+      display[i, j, ...]
+    }
+  } else {
+    if (missing(i) && missing(j)) {
+      display[, , drop = drop]
+    } else if (missing(j)) {
+      display[i, , ..., drop = drop]
+    } else if (missing(i)) {
+      display[, j, ..., drop = drop]
+    } else {
+      display[i, j, ..., drop = drop]
+    }
+  }
+}
